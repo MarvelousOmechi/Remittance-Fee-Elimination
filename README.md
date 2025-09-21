@@ -118,3 +118,17 @@ Currently supports Stacks blockchain with plans to expand to additional networks
 ---
 
 *Built with ❤️ for global financial inclusion*
+
+## 🏆 Loyalty Points System
+
+- 🎯 **Earn Points**: Accumulate 1 point per 1000 STX transferred
+- 💰 **Redeem Discounts**: Use points to reduce transfer fees (1 STX per 100 points)
+- 📊 **Check Balance**: View points in user profile via `get-user-profile`
+
+### Redeem Points in Transfer
+```clarity
+(contract-call? .remittance-fee-elimination send-remittance 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7 u5000000 "PHI" u200)
+```
+*Last parameter is points to redeem (200 points = 2 STX discount)*
+
+---

@@ -15,6 +15,7 @@
 (define-data-var total-transfers uint u0)
 (define-data-var total-volume uint u0)
 (define-data-var total-fees-collected uint u0)
+(define-data-var points-rate uint u1)
 
 (define-map user-profiles
   principal
@@ -25,7 +26,8 @@
     transfer-count: uint,
     country-code: (string-ascii 3),
     verified: bool,
-    joined-at: uint
+    joined-at: uint,
+    points: uint
   }
 )
 
@@ -138,7 +140,8 @@
         transfer-count: u0,
         country-code: country-code,
         verified: false,
-        joined-at: stacks-block-height
+        joined-at: stacks-block-height,
+        points: u0
       }
     )
     (ok true)
@@ -174,13 +177,15 @@
   )
 )
 
-(define-public (send-remittance (recipient principal) (amount uint) (country-to (string-ascii 3)))
+(define-public (send-remittance (recipient principal) (amount uint) (country-to (string-ascii 3)) (redeem-points uint))
   (let (
     (sender-profile (unwrap! (map-get? user-profiles tx-sender) ERR_USER_NOT_FOUND))
     (recipient-profile (unwrap! (map-get? user-profiles recipient) ERR_RECIPIENT_NOT_FOUND))
     (country-from (get country-code sender-profile))
-    (calculated-fee (calculate-fee amount country-from country-to))
-    (total-amount (+ amount calculated-fee))
+    (base-fee (calculate-fee amount country-from country-to))
+    (discount (/ redeem-points u100))
+    (effective-fee (if (> discount base-fee) u0 (- base-fee discount)))
+    (total-amount (+ amount effective-fee))
     (transfer-id (+ (var-get total-transfers) u1))
   )
     (asserts! (> amount u0) ERR_INVALID_AMOUNT)
@@ -191,13 +196,15 @@
     (asserts! (is-valid-country-code country-to) ERR_INVALID_AMOUNT)
     (asserts! (not (var-get contract-paused)) ERR_UNAUTHORIZED)
     (asserts! (check-daily-limit tx-sender amount) ERR_INVALID_AMOUNT)
+    (asserts! (>= (get points sender-profile) redeem-points) ERR_INSUFFICIENT_BALANCE)
 
     (map-set user-profiles tx-sender
-      (merge sender-profile 
+      (merge sender-profile
         {
           balance: (- (get balance sender-profile) total-amount),
           total-sent: (+ (get total-sent sender-profile) amount),
-          transfer-count: (+ (get transfer-count sender-profile) u1)
+          transfer-count: (+ (get transfer-count sender-profile) u1),
+          points: (+ (- (get points sender-profile) redeem-points) (/ amount u1000))
         }
       )
     )
@@ -216,7 +223,7 @@
         sender: tx-sender,
         recipient: recipient,
         amount: amount,
-        fee: calculated-fee,
+        fee: effective-fee,
         timestamp: stacks-block-height,
         country-from: country-from,
         country-to: country-to,
@@ -227,9 +234,9 @@
     (update-daily-limit tx-sender amount)
     (var-set total-transfers transfer-id)
     (var-set total-volume (+ (var-get total-volume) amount))
-    (var-set total-fees-collected (+ (var-get total-fees-collected) calculated-fee))
+    (var-set total-fees-collected (+ (var-get total-fees-collected) effective-fee))
 
-    (ok {transfer-id: transfer-id, fee: calculated-fee, net-amount: amount})
+    (ok {transfer-id: transfer-id, fee: effective-fee, net-amount: amount})
   )
 )
 

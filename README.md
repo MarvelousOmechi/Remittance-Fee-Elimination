@@ -116,7 +116,6 @@ clarinet deployments apply --devnet
 Currently supports Stacks blockchain with plans to expand to additional networks.
 
 ---
-
 *Built with ❤️ for global financial inclusion*
 
 ## 🏆 Loyalty Points System
@@ -130,5 +129,24 @@ Currently supports Stacks blockchain with plans to expand to additional networks
 (contract-call? .remittance-fee-elimination send-remittance 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7 u5000000 "PHI" u200)
 ```
 *Last parameter is points to redeem (200 points = 2 STX discount)*
+
+## 👥 Referral Program
+
+- 🤝 **Invite Friends**: Set a referrer during registration to earn bonus points
+- 🎁 **Referral Rewards**: Referrers receive 10 bonus points for each transfer made by their referred users
+- 🔗 **Chain Referrals**: Build a network of users and accumulate rewards passively
+- 📈 **Boost Engagement**: Encourages user growth and increases platform adoption
+
+### Register with Referrer
+```clarity
+(contract-call? .remittance-fee-elimination register-user "USA" (some 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7))
+```
+*Optional referrer parameter - use `none` if no referrer*
+
+### Check Referrer in Profile
+```clarity
+(contract-call? .remittance-fee-elimination get-user-profile tx-sender)
+```
+*Includes referrer field in user profile data*
 
 ---

@@ -27,7 +27,8 @@
     country-code: (string-ascii 3),
     verified: bool,
     joined-at: uint,
-    points: uint
+    points: uint,
+    referrer: (optional principal)
   }
 )
 
@@ -128,10 +129,12 @@
   )
 )
 
-(define-public (register-user (country-code (string-ascii 3)))
+(define-public (register-user (country-code (string-ascii 3)) (referrer (optional principal)))
   (begin
     (asserts! (is-valid-country-code country-code) ERR_INVALID_AMOUNT)
     (asserts! (is-none (map-get? user-profiles tx-sender)) ERR_UNAUTHORIZED)
+    (asserts! (or (is-none referrer) (not (is-eq (some tx-sender) referrer))) ERR_INVALID_AMOUNT)
+    (asserts! (or (is-none referrer) (is-some (map-get? user-profiles (unwrap-panic referrer)))) ERR_USER_NOT_FOUND)
     (map-set user-profiles tx-sender
       {
         balance: u0,
@@ -141,7 +144,8 @@
         country-code: country-code,
         verified: false,
         joined-at: stacks-block-height,
-        points: u0
+        points: u0,
+        referrer: referrer
       }
     )
     (ok true)
@@ -207,6 +211,17 @@
           points: (+ (- (get points sender-profile) redeem-points) (/ amount u1000))
         }
       )
+    )
+    (match (get referrer sender-profile)
+      referrer-principal
+      (let (
+        (referrer-profile (unwrap-panic (map-get? user-profiles referrer-principal)))
+      )
+        (map-set user-profiles referrer-principal
+          (merge referrer-profile {points: (+ (get points referrer-profile) u10)})
+        )
+      )
+      true
     )
 
     (map-set user-profiles recipient
